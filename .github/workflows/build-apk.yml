@@ -1,0 +1,48 @@
+
+name: Construire Les Terres d'Aubefort
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Extraire le jeu
+        run: |
+          unzip -q aubefort-app-mobile.zip
+
+      - name: Préparer Android
+        run: |
+          cd aubefort-app
+          npm install @capacitor/core @capacitor/android
+          npm install -D @capacitor/cli
+          npx cap add android
+          npx cap sync android
+
+      - name: Construire le APK
+        run: |
+          cd aubefort-app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Récupérer le APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aubefort-Android
+          path: aubefort-app/android/app/build/outputs/apk/debug/app-debug.apk
